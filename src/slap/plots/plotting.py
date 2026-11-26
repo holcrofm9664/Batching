@@ -4,8 +4,9 @@ from ast import literal_eval
 from collections import Counter
 import matplotlib.colors as mcolors
 
-def plot_num_orders_vs_runtime(
-        results:pd.DataFrame
+def plot_num_orders_logruntime(
+        results:pd.DataFrame,
+        file_name:str
 ):
     # Calculate median and quartiles for each instance size
     df_plot = (
@@ -44,8 +45,8 @@ def plot_num_orders_vs_runtime(
     )
 
     # Formatting
-    ax.set_xlabel("Number of orders", fontsize=12)
-    ax.set_ylabel("Log runtime", fontsize=12)
+    ax.set_xlabel("Number of Orders", fontsize=12)
+    ax.set_ylabel("Log Runtime", fontsize=12)
 
     ax.tick_params(axis="both", labelsize=10)
 
@@ -55,72 +56,21 @@ def plot_num_orders_vs_runtime(
     ax.legend(frameon=False)
 
     plt.tight_layout()
-    plt.show()
+
 
     fig.savefig(
-        "src/slap/plots/figures/num_orders_runtime.pdf",
+        "src/slap/plots/figures/"+file_name,
         bbox_inches="tight"
     )
 
-def plot_num_units_distance_reductions(
-        results:pd.DataFrame
-) -> pd.DataFrame:
-    
-    # Copy the data to avoid modifying the original dataframe
-    m = results["m_dreduction"].copy()
-    ms = results["ms_dreduction"].copy()
 
-    # Create figure
-    fig, ax = plt.subplots(figsize=(8, 5))
-
-    # M: Larger filled blue circles
-    ax.scatter(
-        results["total_ordered_units"],
-        m,
-        color="steelblue",
-        s=80,
-        marker="o",
-        label="M",
-        zorder=3
-    )
-
-    # MS: Smaller filled orange circles
-    ax.scatter(
-        results["total_ordered_units"],
-        ms,
-        color="darkorange",
-        s=35,
-        marker="o",
-        label="MS",
-        zorder=4
-    )
-
-    # Formatting
-    ax.set_xlabel("Total ordered units", fontsize=12)
-    ax.set_ylabel("Distance reduction (%)", fontsize=12)
-
-    ax.tick_params(axis="both", labelsize=10)
-
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-
-    ax.legend(frameon=False)
-
-    plt.tight_layout()
-    plt.show()
-
-    # Save for publication
-    fig.savefig(
-        "src/slap/plots/figures/distance_reduction_scatter.pdf",
-        bbox_inches="tight"
-    )
-
-def plot_num_orders_vs_optgap(
-        results:pd.DataFrame
+def plot_num_orders_vs_runtime(
+        results:pd.DataFrame,
+        file_name:str
 ):
     # Calculate median and quartiles for each instance size
     df_plot = (
-        results.groupby("num_orders")["m_optgap"]
+        results.groupby("num_orders")["m_runtime"]
         .agg(
             median="median",
             lq=lambda x: x.quantile(0.25),
@@ -155,8 +105,132 @@ def plot_num_orders_vs_optgap(
     )
 
     # Formatting
-    ax.set_xlabel("Number of orders", fontsize=12)
-    ax.set_ylabel("Optimality Gap", fontsize=12)
+    ax.set_xlabel("Number of Orders", fontsize=12)
+    ax.set_ylabel("Runtime (s)", fontsize=12)
+
+    ax.tick_params(axis="both", labelsize=10)
+
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    ax.legend(frameon=False)
+
+    plt.tight_layout()
+
+    fig.savefig(
+        "src/slap/plots/figures/"+file_name,
+        bbox_inches="tight"
+    )
+
+
+def plot_num_units_distance_reductions(
+        results:pd.DataFrame,
+        file_name:str
+) -> pd.DataFrame:
+    
+    # Copy the data to avoid modifying the original dataframe
+    m = results["m_dreduction"].copy()
+    ms = results["ms_dreduction"].copy()
+
+    # Create figure
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    # M: Larger filled blue circles
+    ax.scatter(
+        results["total_ordered_units"],
+        m,
+        color="steelblue",
+        s=80,
+        marker="o",
+        label="Scattered",
+        zorder=3
+    )
+
+    # MS: Smaller filled orange circles
+    ax.scatter(
+        results["total_ordered_units"],
+        ms,
+        color="darkorange",
+        s=35,
+        marker="o",
+        label="Single",
+        zorder=4
+    )
+
+    # Formatting
+    ax.set_xlabel("Total Ordered Units", fontsize=12)
+    ax.set_ylabel("Distance Reduction (%)", fontsize=12)
+
+    ax.tick_params(axis="both", labelsize=10)
+
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    ax.legend(frameon=False)
+
+    plt.tight_layout()
+
+    fig.savefig(
+        "src/slap/plots/figures/"+file_name,
+        bbox_inches="tight"
+    )
+
+def plot_num_orders_vs_optgap(
+        results:pd.DataFrame,
+        file_name:str
+):
+    # Calculate median and quartiles for each instance size
+    df_plot = (
+        results.groupby("num_orders")["m_optgap"]
+        .agg(
+            median="median",
+            lq=lambda x: x.quantile(0.25),
+            uq=lambda x: x.quantile(0.75)
+        )
+        .reset_index()
+        .sort_values("num_orders")
+    )
+
+    # bring to percentages
+    df_plot["median"] = df_plot["median"].apply(
+        lambda x:100*x
+    )
+
+    df_plot["lq"] = df_plot["lq"].apply(
+        lambda x:100*x
+    )
+
+    df_plot["uq"] = df_plot["uq"].apply(
+        lambda x:100*x
+    )
+
+    # create figure
+    fig, ax = plt.subplots(figsize=(6, 4))
+
+    # plot median
+    ax.plot(
+        df_plot["num_orders"],
+        df_plot["median"],
+        color="steelblue",
+        linewidth=2,
+        marker="o",
+        markersize=5,
+        label="Median"
+    )
+
+    # interquartile range
+    ax.fill_between(
+        df_plot["num_orders"],
+        df_plot["lq"],
+        df_plot["uq"],
+        color="steelblue",
+        alpha=0.2,
+        label="Interquartile range"
+    )
+
+    # formatting
+    ax.set_xlabel("Number of Orders", fontsize=12)
+    ax.set_ylabel("Optimality Gap (%)", fontsize=12)
 
     ax.tick_params(axis="both", labelsize=10)
 
@@ -167,10 +241,9 @@ def plot_num_orders_vs_optgap(
     ax.legend(frameon=False)
 
     plt.tight_layout()
-    plt.show()
 
     fig.savefig(
-        "src/slap/plots/figures/num_orders_optgap.pdf",
+        "src/slap/plots/figures/"+file_name,
         bbox_inches="tight"
     )
 
@@ -179,7 +252,7 @@ def heatmap_df(
         results:pd.DataFrame
 ) -> pd.DataFrame:
     
-    # Extract all aisle visits
+    # extract aisle visits
     m_all_aisles = [
         aisle
         for x in results["m_aisles"]
@@ -201,12 +274,12 @@ def heatmap_df(
         for aisle in aisles
     ]
 
-    # Count visits to each aisle
+    # count visits to each aisle
     m_counts = Counter(m_all_aisles)
     ms_counts = Counter(ms_all_aisles)
     h_counts = Counter(h_all_aisles)
 
-    # Create dataframe
+    # create dataframe
     df = pd.DataFrame({
         "aisle": range(70),
         "m_visits": [m_counts[i] for i in range(70)],
@@ -219,24 +292,25 @@ def heatmap_df(
 
 
 def plot_aisle_visits_heatmap(
-        df:pd.DataFrame
+        df:pd.DataFrame,
+        file_name:str
 ):
     
-    # Extract visit counts
+    # extract visit counts
     data = df[
         ["m_visits", "ms_visits", "h_visits"]
     ].to_numpy().T
 
-    # Create figure
+    # create figure
     fig, ax = plt.subplots(figsize=(12, 2.5))
 
-    # Shared colour scale
+    # shared colour scale
     norm = mcolors.Normalize(
         vmin=0,
         vmax=data.max()
     )
 
-    # Plot heatmap
+    # plot heatmap
     im = ax.imshow(
         data,
         cmap="cividis",
@@ -245,9 +319,9 @@ def plot_aisle_visits_heatmap(
         interpolation="nearest"
     )
 
-    # Formatting
+    # formatting
     ax.set_yticks(range(3))
-    ax.set_yticklabels(["Model", "Model (S)", "Heuristic"])
+    ax.set_yticklabels(["Model, Scattered", "Model, Single", "Heuristic"])
 
     ax.set_xticks(range(0, 70, 5))
     ax.set_xlabel("Aisle")
@@ -255,25 +329,26 @@ def plot_aisle_visits_heatmap(
     ax.axhline(y=0.5, color="black", linewidth=1)
     ax.axhline(y=1.5, color="black", linewidth=1)
 
-    # Colour bar
+    # colour bar
     fig.colorbar(
         im,
         ax=ax,
-        label="Number of visits",
+        label="Number of Visits",
         pad=0.02
     )
 
     fig.savefig(
-        "src/slap/plots/figures/aisle_visits_heatmap.pdf",
+        "src/slap/plots/figures/"+file_name,
         bbox_inches="tight"
     )
 
     return 
 
 def plot_num_batches_runtime(
-        results:pd.DataFrame
+        results:pd.DataFrame,
+        file_name:str
 ):
-    # Calculate median and quartiles for each instance size
+    # calculate median and quartiles for each instance size
     df_plot = (
         results.groupby("m_numbatches")["m_runtime"]
         .agg(
@@ -285,10 +360,10 @@ def plot_num_batches_runtime(
         .sort_values("m_numbatches")
     )
 
-    # Create figure
+    # create figure
     fig, ax = plt.subplots(figsize=(6, 4))
 
-    # Plot median
+    # plot median
     ax.plot(
         df_plot["m_numbatches"],
         df_plot["median"],
@@ -299,7 +374,7 @@ def plot_num_batches_runtime(
         label="Median"
     )
 
-    # Shade interquartile range
+    # shade interquartile range
     ax.fill_between(
         df_plot["m_numbatches"],
         df_plot["lq"],
@@ -309,9 +384,9 @@ def plot_num_batches_runtime(
         label="Interquartile range"
     )
 
-    # Formatting
+    # formatting
     ax.set_xlabel("Number of Batches", fontsize=12)
-    ax.set_ylabel("Runtime", fontsize=12)
+    ax.set_ylabel("Runtime (s)", fontsize=12)
 
     ax.tick_params(axis="both", labelsize=10)
 
@@ -322,37 +397,36 @@ def plot_num_batches_runtime(
     ax.legend(frameon=False)
 
     plt.tight_layout()
-    plt.show()
 
     fig.savefig(
-        "src/slap/plots/figures/num_batches_runtime.pdf",
+        "src/slap/plots/figures/"+file_name,
         bbox_inches="tight"
     )
 
 
 def plot_num_units_runtime(
-        results:pd.DataFrame
+        results:pd.DataFrame,
+        file_name
 ) -> pd.DataFrame:
     
-    # Copy the data to avoid modifying the original dataframe
+    # copy the data to avoid modifying the original dataframe
     m = results["m_runtime"].copy()
 
-    # Create figure
+    # create figure
     fig, ax = plt.subplots(figsize=(8, 5))
 
-    # M: Larger filled blue circles
+    # circles
     ax.scatter(
         results["total_ordered_units"],
         m,
         color="steelblue",
         s=80,
         marker="o",
-        label="M",
         zorder=3
     )
 
-    # Formatting
-    ax.set_xlabel("Total ordered units", fontsize=12)
+    # formatting
+    ax.set_xlabel("Total Ordered Units", fontsize=12)
     ax.set_ylabel("Runtime (s)", fontsize=12)
 
     ax.tick_params(axis="both", labelsize=10)
@@ -363,33 +437,32 @@ def plot_num_units_runtime(
     ax.legend(frameon=False)
 
     plt.tight_layout()
-    plt.show()
 
     # Save for publication
     fig.savefig(
-        "src/slap/plots/figures/num_units_runtime.pdf",
+        "src/slap/plots/figures/"+file_name,
         bbox_inches="tight"
     )
 
 
 def plot_num_unique_products_runtime(
-        results:pd.DataFrame
+        results:pd.DataFrame,
+        file_name:str
 ) -> pd.DataFrame:
     
-    # Copy the data to avoid modifying the original dataframe
+    # copy the data to avoid modifying the original dataframe
     m = results["m_runtime"].copy()
 
-    # Create figure
+    # create figure
     fig, ax = plt.subplots(figsize=(8, 5))
 
-    # M: Larger filled blue circles
+    # circles
     ax.scatter(
         results["total_unique_prods"],
         m,
         color="steelblue",
         s=80,
         marker="o",
-        label="M",
         zorder=3
     )
 
@@ -405,10 +478,201 @@ def plot_num_unique_products_runtime(
     ax.legend(frameon=False)
 
     plt.tight_layout()
-    plt.show()
 
     # Save for publication
     fig.savefig(
-        "src/slap/plots/figures/num_unique_products_runtime.pdf",
+        "src/slap/plots/figures/"+file_name,
+        bbox_inches="tight"
+    )
+
+
+def plot_num_units_num_batches(
+        results:pd.DataFrame,
+        file_name:str
+) -> pd.DataFrame:
+    
+    # Copy the data to avoid modifying the original dataframe
+    m = results["m_numbatches"].copy()
+    h = results["h_numbatches"].copy()
+
+    # Create figure
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    # M: Larger filled blue circles
+    ax.scatter(
+        results["total_ordered_units"],
+        m,
+        color="steelblue",
+        s=80,
+        marker="o",
+        label="Model, Scattered",
+        zorder=3
+    )
+
+    # MS: Smaller filled orange circles
+    ax.scatter(
+        results["total_ordered_units"],
+        h,
+        color="darkorange",
+        s=35,
+        marker="o",
+        label="Heuristic",
+        zorder=4
+    )
+
+    # Formatting
+    ax.set_xlabel("Total Ordered Units", fontsize=12)
+    ax.set_ylabel("Number of Batches", fontsize=12)
+
+    ax.tick_params(axis="both", labelsize=10)
+
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    ax.legend(frameon=False)
+
+    plt.tight_layout()
+
+    fig.savefig(
+        "src/slap/plots/figures/"+file_name,
+        bbox_inches="tight"
+    )
+
+def plot_num_units_optgap(
+        results:pd.DataFrame,
+        file_name
+) -> pd.DataFrame:
+    
+    # copy the data to avoid modifying the original dataframe
+    m = results["m_optgap"].copy()
+
+    # create figure
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    # circles
+    ax.scatter(
+        results["total_ordered_units"],
+        100*m,
+        color="steelblue",
+        s=80,
+        marker="o",
+        zorder=3
+    )
+
+    # formatting
+    ax.set_xlabel("Total Ordered Units", fontsize=12)
+    ax.set_ylabel("Optimality Gap (%)", fontsize=12)
+
+    ax.tick_params(axis="both", labelsize=10)
+
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    ax.legend(frameon=False)
+
+    plt.tight_layout()
+
+    # Save for publication
+    fig.savefig(
+        "src/slap/plots/figures/"+file_name,
+        bbox_inches="tight"
+    )
+
+def plot_num_products_optgap(
+        results:pd.DataFrame,
+        file_name
+) -> pd.DataFrame:
+    
+    # copy the data to avoid modifying the original dataframe
+    m = results["m_optgap"].copy()
+
+    # create figure
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    # circles
+    ax.scatter(
+        results["total_unique_prods"],
+        100*m,
+        color="steelblue",
+        s=80,
+        marker="o",
+        zorder=3
+    )
+
+    # formatting
+    ax.set_xlabel("Total Unique Products", fontsize=12)
+    ax.set_ylabel("Optimality Gap (%)", fontsize=12)
+
+    ax.tick_params(axis="both", labelsize=10)
+
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    ax.legend(frameon=False)
+
+    plt.tight_layout()
+
+    # Save for publication
+    fig.savefig(
+        "src/slap/plots/figures/"+file_name,
+        bbox_inches="tight"
+    )
+
+def plot_num_batches_optgap(
+        results:pd.DataFrame,
+        file_name:str
+):
+    # calculate median and quartiles for each instance size
+    df_plot = (
+        results.groupby("m_numbatches")["m_optgap"]
+        .agg(
+            mean="mean",
+            min=lambda x: min(x),
+            max=lambda x: max(x)
+        )
+        .reset_index()
+        .sort_values("m_numbatches")
+    )
+
+    # create figure
+    fig, ax = plt.subplots(figsize=(6, 4))
+
+    # plot median
+    ax.plot(
+        df_plot["m_numbatches"],
+        df_plot["mean"],
+        color="steelblue",
+        linewidth=2,
+        marker="o",
+        markersize=5,
+        label="Mean"
+    )
+
+    # shade interquartile range
+    ax.fill_between(
+        df_plot["m_numbatches"],
+        df_plot["min"],
+        df_plot["max"],
+        color="steelblue",
+        alpha=0.2,
+        label="Range"
+    )
+
+    # formatting
+    ax.set_xlabel("Number of Batches", fontsize=12)
+    ax.set_ylabel("Optimality Gap (%)", fontsize=12)
+
+    ax.tick_params(axis="both", labelsize=10)
+
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    ax.set_ylim(bottom=0)
+    ax.legend(frameon=False)
+
+    plt.tight_layout()
+
+    fig.savefig(
+        "src/slap/plots/figures/"+file_name,
         bbox_inches="tight"
     )
