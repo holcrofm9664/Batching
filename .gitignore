@@ -13,4 +13,7 @@ notebook.ipynb
 data/
 tests/pick_data.csv
 tests/solution_allocation.csv
-storm/
+storm/notebook.ipynb
+storm/data/
+storm/results/
+storm/synthetic/
